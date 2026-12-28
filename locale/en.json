@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "System notifications",
+    "description": "Sends desktop notifications when a task finishes, errors, asks you a question, or waits for approval. Root agents only by default; run /dsh-notify-test to check the notification path."
+  }
+}

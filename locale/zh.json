@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "系统通知",
+    "description": "在任务完成、出错、等待你回答或等待审批时发送桌面通知。默认只通知根 agent；可用 /dsh-notify-test 检查通知链路。"
+  }
+}

@@ -1,0 +1,5 @@
+# dsh-notify bundle layer: inserts the host-only notification plugin row.
+# Override config (appName, notifyOnComplete, …) in your profile's cordis.patch.yml.
+- insert:
+    - id: dsh-notify
+      name: dsh-notify
