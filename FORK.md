@@ -28,4 +28,5 @@
 
 - 单元测试：`npm test`（Node 内置 test runner，8 项通过，覆盖状态跟踪、根 agent 过滤、提问/审批透传与 prepend 选项、命令注册）。
 - 实机（Windows 11，DSH Desktop 0.4.0-rc.1）：`plugin_manager install_bundle` 安装成功并报告 `applied`，插件行 `include:dsh-notify` 为 `enabled: true` / `fiberPhase: active`；通过测试触发五类通知后，`ToastNotificationManager.History.GetHistory('Dsh.Notify')` 能读回「任务完成 / 任务出错 / 需要你回答 / 等待审批 / 测试通知」的标题与正文。
+- Cordis 顺序验证：用安装目录中的真实 `@deepseek-ai/cordis@4.3.0` 先注册一个「应答时不调用 next()」的转发器，再加载本插件；`waterfall('approval/request')` 与 `waterfall('user-questions/request')` 均返回转发器结果，同时本插件仍发出了通知，证明 `prepend: true` 生效且 `return next()` 不破坏应答链。
 - 注意：最终版监听器改动后，Desktop 的 HMR 返回 `restart-required (module-comparison)`，需要重启 DSH Desktop 才会加载最终代码；重启前的首次安装版本已验证挂载与 Toast 送达。
