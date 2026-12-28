@@ -9,16 +9,14 @@
     "./client": "./client.js",
     "./package.json": "./package.json",
     "./locale/*.json": "./locale/*.json",
-    "./icon": "./icon.svg"
+    "./icon": "./assets/dsh.png"
   },
   "files": [
     "index.js",
     "client.js",
     "cordis.patch.yml",
     "locale/*.json",
-    "icon.svg",
-    "assets/dsh-notify.png",
-    "assets/dsh-notify.ico",
+    "assets/dsh.png",
     "scripts/dsh-notify-action.ps1",
     "scripts/dsh-notify-action.vbs",
     "README.md",
@@ -62,5 +60,6 @@
     "@deepseek-ai/dsh-auxiliary-model": "^0.4.0-rc.1",
     "@deepseek-ai/dsh-llm": "^0.4.0-rc.1"
   },
-  "peerDependenciesMeta": {}
+  "peerDependenciesMeta": {},
+  "icon": "assets/dsh.png"
 }

@@ -550,7 +550,7 @@ function ensureAumid(runtime) {
   reg(["add", key, "/v", "DisplayName", "/t", "REG_SZ", "/d", String(options.appName || "DeepSeek Harness"), "/f"]);
   reg(["add", key, "/v", "ShowInSettings", "/t", "REG_DWORD", "/d", "1", "/f"]);
   try {
-    const icon = fileURLToPath(new URL("./assets/dsh-notify.ico", import.meta.url));
+    const icon = fileURLToPath(new URL("./assets/dsh.png", import.meta.url));
     if (existsSync(icon)) reg(["add", key, "/v", "IconUri", "/t", "REG_SZ", "/d", icon, "/f"]);
   } catch {
     // 图标可选，失败不影响通知。

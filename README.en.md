@@ -33,7 +33,7 @@ By default only **root agents** notify (subagents stay silent to avoid fan-out s
 - **Question/approval linkage**: the plugin listens to `agent/paused` / `agent/resumed`; when you answer or approve in DSH, the matching notification is removed from the notification center by tag/group. The notification never answers or approves on your behalf.
 - On first use the plugin registers for the current user:
   - `HKCU\Software\Classes\dsh-notify` (custom protocol pointing to the bundled helper script)
-  - `HKCU\Software\Classes\AppUserModelId\Dsh.Notify` (display name `DeepSeek Harness`, icon `assets/dsh-notify.ico`)
+  - `HKCU\Software\Classes\AppUserModelId\Dsh.Notify` (display name `DeepSeek Harness`, the official DSH icon `assets/dsh.png`)
 - After a DSH restart, old notifications carry an expired token: clicking **View** still focuses DSH but will not navigate to a stale session.
 - Linux/macOS keep basic notifications (node-notifier / notify-send / osascript) without the Windows buttons/protocol navigation.
 

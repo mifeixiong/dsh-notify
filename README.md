@@ -33,7 +33,7 @@ DSH（DeepSeek Harness）系统通知插件：当 agent **完成任务**、**出
 - **提问/审批联动**：插件监听 `agent/paused` / `agent/resumed`；在 DSH 界面回答或审批后，对应通知会按 tag/group 从通知中心移除。通知本身不代替用户回答或审批。
 - 首次使用会在当前用户注册：
   - `HKCU\Software\Classes\dsh-notify`（自定义协议，指向本插件的 helper 脚本）
-  - `HKCU\Software\Classes\AppUserModelId\Dsh.Notify`（显示名 `DeepSeek Harness`、图标 `assets/dsh-notify.ico`）
+  - `HKCU\Software\Classes\AppUserModelId\Dsh.Notify`（显示名 `DeepSeek Harness`、DSH 官方图标 `assets/dsh.png`）
 - 若 DSH 重启，旧通知里的令牌会失效：点击「查看」仍会唤起 DSH，但不会再定位旧会话（避免错误跳转）。
 - Linux/macOS 保留基础通知（node-notifier / notify-send / osascript），不提供上述 Windows 按钮与协议跳转。
 
