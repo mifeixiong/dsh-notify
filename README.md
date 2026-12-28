@@ -28,7 +28,7 @@ DSH（DeepSeek Harness）系统通知插件：当 agent **完成任务**、**出
 ## 按钮、点击与界面联动（Windows）
 
 - **点击通知正文**：通过 DSH Desktop 自带的 `dsh://open` 协议唤起或聚焦 DSH 窗口。
-- **查看**：触发 `dsh-notify://view?...` 自定义协议 → `wscript.exe` 静默运行 `scripts/dsh-notify-action.vbs`（不弹出 PowerShell 窗口）→ `scripts/dsh-notify-action.ps1` helper → 宿主 `/dsh-notify/activate` → 已打开的 DSH 页面轮询 `/dsh-notify/pending` 后调用 `uiWorkspace.openSession(sessionId)`，直接定位到对应会话。
+- **查看**：触发 `dsh-notify://view?...` 自定义协议 → `wscript.exe` 静默运行 `scripts/dsh-notify-action.vbs`（不启动 PowerShell、无控制台窗口）→ VBS 先唤起 `dsh://open`，再用 MSXML 直接 POST 到宿主 `/dsh-notify/activate` → 已打开的 DSH 页面通过长轮询 `/dsh-notify/pending?wait=15000` 立即收到目标并调用 `uiWorkspace.openSession(sessionId)`。
 - **忽略**：使用 Windows 系统级 dismiss 动作，仅关闭通知，不改变会话状态。
 - **提问/审批联动**：插件监听 `agent/paused` / `agent/resumed`；在 DSH 界面回答或审批后，对应通知会按 tag/group 从通知中心移除。通知本身不代替用户回答或审批。
 - 首次使用会在当前用户注册：
@@ -54,7 +54,7 @@ dsh plugin --profile desktop add link:E:/code/dsh-notify
 
 ```powershell
 npm pack
-dsh plugin --profile desktop add file:E:/code/dsh-notify/dsh-notify-0.3.0.tgz
+dsh plugin --profile desktop add file:E:/code/dsh-notify/dsh-notify-0.3.1.tgz
 ```
 
 安装后若插件行未启用，在 **插件** 页面启用 `dsh-notify`。**更新插件文件或首次安装 Client 半侧后，请重启一次 DSH Desktop**（部分 Desktop 构建的 HMR 无法比较模块文件），并刷新已打开的页面。
@@ -140,7 +140,7 @@ dsh plugin --profile desktop add file:E:/code/dsh-notify/dsh-notify-0.3.0.tgz
 - **阻塞提问/审批**：监听 `user-questions/request` 与 `approval/request` 瀑布，使用 `{ prepend: true, global: true }` 先于 Web UI 应答转发器执行；立即 `next()` 不阻塞界面，再异步准备并发送通知。
 - **根 agent 过滤**：读取 `agent.session.header`：`origin === "subagent"` 或 `delegationDepth > 0` 视为子 agent。
 - **通知发送**：Windows 使用 PowerShell 5.1 + WinRT Toast；Linux/macOS 优先 node-notifier，缺失或失败时回退系统命令。
-- **会话定位**：Host 注册 `/dsh-notify/activate`（匿名 + loopback + 随机 token）与 `/dsh-notify/pending`（需认证）；Client 插件每 800ms 轮询 pending 并调用 `uiWorkspace.openSession`。
+- **会话定位**：Host 注册 `/dsh-notify/activate`（匿名 + loopback + 随机 token）与 `/dsh-notify/pending`（需认证，支持 `?wait=15000` 长轮询）；Client 插件长轮询 pending，收到命令后立即调用 `uiWorkspace.openSession`。
 - **辅助模型**：通过 `AuxiliaryModel.bindSlot` + `ctx.llm.prepareCall` 流式获取摘要；模块动态导入失败时静默回退截断。
 
 ## 排查

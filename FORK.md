@@ -1,4 +1,4 @@
-# 本地 fork 说明（dsh-notify 0.3.0）
+# 本地 fork 说明（dsh-notify 0.3.1）
 
 上游：[haytham818/dsh-notify](https://github.com/haytham818/dsh-notify)（0.1.0，最后提交 `d8b29a1`）。
 本仓库 fork：[mifeixiong/dsh-notify](https://github.com/mifeixiong/dsh-notify)。
@@ -19,8 +19,8 @@
 
 ### 新增文件
 
-- `client.js`：Client 半侧，轮询 `/dsh-notify/pending` 并调用 `uiWorkspace.openSession(sessionId)`。
-- `scripts/dsh-notify-action.vbs` + `scripts/dsh-notify-action.ps1`：`wscript.exe` 静默启动 PowerShell helper（不闪控制台窗口）；helper 校验 loopback origin 后 POST 到 `/dsh-notify/activate`，并启动 `dsh://open`。
+- `client.js`：Client 半侧，长轮询 `/dsh-notify/pending?wait=15000` 并调用 `uiWorkspace.openSession(sessionId)`。
+- `scripts/dsh-notify-action.vbs`（主路径）+ `scripts/dsh-notify-action.ps1`（兜底）：`wscript.exe` 直接运行 VBS，无 PowerShell 启动、无控制台窗口；VBS 先 `ShellExecute dsh://open`，再用 MSXML `ServerXMLHTTP` 直接 POST 到 `/dsh-notify/activate`（约 50ms）。
 - `assets/dsh.png`：通知头与插件图标（DSH 官方图标，来自 `D:\Program Files\dsh\resources\icon.png`）。
 - `test/client.test.mjs`：Client 轮询/清理/容错测试。
 
@@ -37,7 +37,8 @@
 
 ## 验证
 
-- 单元测试：`npm test`，26 项通过（Host 15 项 + Client 9 项 + 摘要 2 项）：覆盖标题跟踪、根 agent 过滤、暂停 tag、Toast XML/按钮、协议 URI、`prepareBody` 摘要与回退、`notify_user` 工具定义、宿主激活/pending 路由、Client 轮询与清理。
+- 单元测试：`npm test`，27 项通过：覆盖标题跟踪、根 agent 过滤、暂停 tag、Toast XML/按钮、协议 URI、`prepareBody` 摘要与回退、`notify_user` 工具定义、宿主激活/pending 路由与长轮询唤醒、Client 长轮询/清理/容错。
+- 点击「查看」延迟：VBS 直连 POST 实测约 52ms（旧 PowerShell helper 约 425ms）；协议经 `cmd`/ShellExecute 唤起后由长轮询立即唤醒，不再等待最多 800ms 的轮询间隔。
 - Windows Toast 实机：`History.GetHistory('Dsh.Notify')` 能读回带 `<actions>` 的通知；正文 `launch="dsh://open"`，查看按钮为 `dsh-notify://view?...`，忽略为 `activationType="system" arguments="dismiss"`；自定义按钮与中文/转义正常。
 - tag/group 移除：发送 tag=`ptest`/group=`dsh-notify` 的通知后历史可见，调用 `History.Remove` 后消失。
 - 协议链路：`dsh-notify://` → helper → 本地 mock 服务器，收到 `POST /dsh-notify/activate {"token":"tok","sessionId":"proto-test","action":"view"}`；非 loopback origin 被拒绝（由 helper 测试覆盖）。

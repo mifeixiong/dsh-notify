@@ -421,6 +421,17 @@ test("apply wires listeners, host routes, agent tool and command", async () => {
     const badTokenRes = makeRes();
     await activate(makeReq("POST", JSON.stringify({ token: "wrong", sessionId: "session-9" })), badTokenRes);
     assert.equal(badTokenRes.status, 403);
+
+    // long-poll: an empty pending request waits until activation resolves it
+    const longReq = makeReq("GET");
+    longReq.url = "/dsh-notify/pending?wait=5000";
+    const longRes = makeRes();
+    pendingRoute(longReq, longRes);
+    assert.equal(longRes.status, 0);
+    const activateRes2 = makeRes();
+    await activate(makeReq("POST", JSON.stringify({ token: "tok", sessionId: "session-10" })), activateRes2);
+    assert.equal(activateRes2.status, 200);
+    assert.deepEqual(JSON.parse(longRes.body).commands.map((c) => c.sessionId), ["session-10"]);
   } finally {
     console.log = originalLog;
   }

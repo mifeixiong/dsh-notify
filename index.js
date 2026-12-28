@@ -557,39 +557,35 @@ function ensureAumid(runtime) {
   }
 }
 
-/** 注册 dsh-notify:// 协议，指向本插件的 helper 脚本。 */
+/** 注册 dsh-notify:// 协议：优先 wscript + VBS（零控制台窗口、直接 POST），缺失时回退 PowerShell helper。 */
 function registerActionProtocol(runtime) {
   if (process.platform !== "win32") return;
   const protocol = safeActionProtocol(runtime.options.actionProtocol);
-  let script;
-  try {
-    script = fileURLToPath(new URL("./scripts/dsh-notify-action.ps1", import.meta.url));
-  } catch {
-    return;
-  }
-  if (!existsSync(script)) {
-    console.warn("[dsh-notify] 未找到 scripts/dsh-notify-action.ps1，通知按钮将只唤起 DSH 而无法定位会话");
-    return;
-  }
   const key = "HKCU\\Software\\Classes\\" + protocol;
   let command;
+  let vbs;
+  let script;
   try {
-    const vbs = fileURLToPath(new URL("./scripts/dsh-notify-action.vbs", import.meta.url));
-    if (existsSync(vbs)) {
-      const wscript = (process.env.SystemRoot || process.env.WINDIR || "C:\\Windows") + "\\System32\\wscript.exe";
-      // wscript 是 GUI 子系统程序，不会创建控制台窗口；VBS 再以窗口样式 0 隐藏启动 PowerShell。
-      command = '"' + wscript + '" //B //NoLogo "' + vbs + '" "%1"';
-    }
+    vbs = fileURLToPath(new URL("./scripts/dsh-notify-action.vbs", import.meta.url));
+    script = fileURLToPath(new URL("./scripts/dsh-notify-action.ps1", import.meta.url));
   } catch {
-    command = undefined;
+    vbs = undefined;
+    script = undefined;
   }
-  if (!command) {
+  if (vbs && existsSync(vbs)) {
+    const wscript = (process.env.SystemRoot || process.env.WINDIR || "C:\\Windows") + "\\System32\\wscript.exe";
+    // wscript 是 GUI 子系统程序，不会创建控制台窗口；VBS 自己用 MSXML 直接 POST 并唤起 dsh://open。
+    command = '"' + wscript + '" //B //NoLogo "' + vbs + '" "%1"';
+  } else if (script && existsSync(script)) {
     command =
       '"' +
       powershellPath() +
       '" -NoProfile -NonInteractive -WindowStyle Hidden -ExecutionPolicy Bypass -File "' +
       script +
       '" "%1"';
+  } else {
+    console.warn("[dsh-notify] 未找到 scripts/dsh-notify-action.vbs/.ps1，通知按钮将只唤起 DSH 而无法定位会话");
+    return;
   }
   const reg = (args) => execFile("reg.exe", args, { windowsHide: true, timeout: 5000 }, () => {});
   reg(["add", key, "/ve", "/t", "REG_SZ", "/d", "URL:DSH Notify Action", "/f"]);
@@ -649,6 +645,20 @@ function installHostRoutes(runtime) {
     }
     if (runtime.origin) registerActionProtocol(runtime);
     const pending = [];
+    const waiters = new Set();
+    const takePending = () => {
+      const now = Date.now();
+      const commands = pending.filter((item) => now - item.at < 15 * 60 * 1000);
+      pending.length = 0;
+      return commands;
+    };
+    const flushWaiter = () => {
+      if (pending.length === 0) return;
+      const waiter = waiters.values().next().value;
+      if (!waiter) return;
+      waiters.delete(waiter);
+      waiter.finish(takePending());
+    };
     scope.effect(
       () =>
         scope.webServer.register({
@@ -682,6 +692,7 @@ function installHostRoutes(runtime) {
               }
               pending.push({ action: "view", sessionId: body.sessionId, at: Date.now() });
               if (pending.length > 32) pending.splice(0, pending.length - 32);
+              flushWaiter();
               writeJson(res, 200, { ok: true });
             } catch {
               res.writeHead(400);
@@ -703,10 +714,43 @@ function installHostRoutes(runtime) {
               res.end();
               return;
             }
-            const now = Date.now();
-            const commands = pending.filter((item) => now - item.at < 15 * 60 * 1000);
-            pending.length = 0;
-            writeJson(res, 200, { commands });
+            let waitMs = 0;
+            try {
+              const url = new URL(req.url || "/", "http://localhost");
+              waitMs = Number(url.searchParams.get("wait") || 0);
+              if (!Number.isFinite(waitMs) || waitMs < 0) waitMs = 0;
+              waitMs = Math.min(waitMs, 20000);
+            } catch {
+              waitMs = 0;
+            }
+            const commands = takePending();
+            if (commands.length > 0 || waitMs <= 0) {
+              writeJson(res, 200, { commands });
+              return;
+            }
+            let done = false;
+            let timer;
+            const waiter = {
+              finish: (cmds) => {
+                if (done) return;
+                done = true;
+                if (timer) clearTimeout(timer);
+                waiters.delete(waiter);
+                try {
+                  writeJson(res, 200, { commands: cmds });
+                } catch {
+                  // 客户端可能已断开；忽略写回失败。
+                }
+              },
+            };
+            waiters.add(waiter);
+            timer = setTimeout(() => waiter.finish([]), waitMs);
+            req.on("close", () => {
+              if (done) return;
+              done = true;
+              if (timer) clearTimeout(timer);
+              waiters.delete(waiter);
+            });
           },
         }),
       "dsh-notify pending route",

@@ -49,6 +49,14 @@ function createSandbox(options = {}) {
       if (timer) timer.cleared = true;
     },
   };
+  sandbox.AbortController = class {
+    constructor() {
+      this.signal = { aborted: false };
+    }
+    abort() {
+      this.signal.aborted = true;
+    }
+  };
   if ('fetch' in options) sandbox.fetch = options.fetch;
   sandbox.window = {
     __ModuleLoader__: {
@@ -93,7 +101,7 @@ test('registers the dsh-notify client module with uiWorkspace injection', () => 
   assert.equal(typeof plugin.apply, 'function');
 });
 
-test('polls immediately and opens only valid view commands in order', async () => {
+test('starts a long poll immediately and opens only valid view commands in order', async () => {
   const requests = [];
   const fetch = async (url, init) => {
     requests.push({ url, init });
@@ -113,17 +121,20 @@ test('polls immediately and opens only valid view commands in order', async () =
   const { ctx, opened, hasDisposer, dispose } = createContext();
   sandbox.definition.factory(() => ({})).apply(ctx);
   assert.equal(hasDisposer(), true);
-  assert.equal(timers.length, 1);
-  assert.equal(timers[0].ms, 800);
   await flush();
   assert.deepEqual(opened, ['session-a', 'session-b']);
   assert.equal(requests.length, 1);
-  assert.equal(requests[0].url, '/dsh-notify/pending');
+  assert.equal(requests[0].url, '/dsh-notify/pending?wait=15000');
   assert.equal(requests[0].init.cache, 'no-store');
+  assert.ok(requests[0].init.signal);
+  // After commands, the next long poll is scheduled immediately.
+  const next = timers.find((timer) => !timer.cleared && !timer.ran);
+  assert.ok(next);
+  assert.equal(next.ms, 0);
   dispose();
 });
 
-test('polls every 800ms via the scheduled timer', async () => {
+test('empty response schedules a retry and next poll runs', async () => {
   let round = 0;
   const fetch = async () => {
     round += 1;
@@ -135,7 +146,7 @@ test('polls every 800ms via the scheduled timer', async () => {
   await flush();
   assert.equal(round, 1);
   const first = timers.find((timer) => !timer.cleared && !timer.ran);
-  assert.equal(first.ms, 800);
+  assert.ok(first);
   first.ran = true;
   first.fn();
   await flush();
@@ -167,29 +178,46 @@ test('visibilitychange polls immediately only when the page becomes visible', as
   dispose();
 });
 
-test('dispose clears the timer and removes the visibility listener', async () => {
-  let calls = 0;
-  const fetch = async () => {
-    calls += 1;
-    return jsonResponse({ commands: [{ action: 'view', sessionId: `s-${calls}` }] });
+test('dispose aborts an in-flight poll and removes the visibility listener', async () => {
+  let lastInit = null;
+  let resolveFetch;
+  const fetch = (url, init) => {
+    lastInit = init;
+    return new Promise((resolve) => { resolveFetch = resolve; });
   };
   const { sandbox, timers, document } = createSandbox({ fetch });
   const { ctx, opened, dispose } = createContext();
   sandbox.definition.factory(() => ({})).apply(ctx);
-  await flush();
-  assert.equal(calls, 1);
-  assert.equal(timers[0].cleared, false);
+  assert.ok(lastInit);
+  assert.equal(lastInit.signal.aborted, false);
   dispose();
-  assert.equal(timers[0].cleared, true);
+  assert.equal(lastInit.signal.aborted, true);
   assert.equal(document.listeners.get('visibilitychange')?.size ?? 0, 0);
-  assert.equal(timers.filter((timer) => !timer.cleared).length, 0);
+  assert.equal(timers.filter((item) => !item.cleared).length, 0);
+  resolveFetch(jsonResponse({ commands: [{ action: 'view', sessionId: 'after-dispose' }] }));
+  await flush();
+  assert.deepEqual(opened, []);
+  dispose();
+});
+
+test('dispose clears a scheduled timer', async () => {
+  const fetch = async () => jsonResponse({ commands: [{ action: 'view', sessionId: 's-1' }] });
+  const { sandbox, timers, document } = createSandbox({ fetch });
+  const { ctx, opened, dispose } = createContext();
+  sandbox.definition.factory(() => ({})).apply(ctx);
+  await flush();
+  const timer = timers.find((item) => !item.cleared);
+  assert.ok(timer);
+  dispose();
+  assert.equal(timer.cleared, true);
+  assert.equal(document.listeners.get('visibilitychange')?.size ?? 0, 0);
+  assert.equal(timers.filter((item) => !item.cleared).length, 0);
   document.visibilityState = 'visible';
   document.dispatch('visibilitychange');
-  for (const timer of timers) {
-    if (!timer.ran) { timer.ran = true; timer.fn(); }
+  for (const item of timers) {
+    if (!item.ran) { item.ran = true; item.fn(); }
   }
   await flush();
-  assert.equal(calls, 1);
   assert.deepEqual(opened, ['s-1']);
   dispose();
 });
@@ -208,15 +236,12 @@ test('does not overlap requests and resumes after the in-flight request settles'
   assert.equal(pending.length, 1);
   document.visibilityState = 'visible';
   document.dispatch('visibilitychange');
-  const timer = timers[0];
-  timer.ran = true;
-  timer.fn();
-  assert.equal(pending.length, 1, 'visibility and timer polls must skip while in flight');
+  assert.equal(pending.length, 1, 'visibility polls must skip while in flight');
   pending[0](jsonResponse({ commands: [{ action: 'view', sessionId: 'overlap' }] }));
   await flush();
   assert.deepEqual(opened, ['overlap']);
   const next = timers.find((item) => !item.cleared && !item.ran);
-  assert.ok(next, 'a new timer is scheduled after the timer poll');
+  assert.ok(next, 'a new timer is scheduled after the response');
   next.ran = true;
   next.fn();
   assert.equal(pending.length, 2, 'polling resumes once the in-flight request settles');
@@ -246,7 +271,7 @@ test('ignores fetch failures, non-2xx responses, and invalid JSON without stoppi
   for (let index = 1; index < outcomes.length; index += 1) {
     await flush();
     const timer = timers.find((item) => !item.cleared && !item.ran);
-    assert.ok(timer, `timer ${index} should exist`);
+    assert.ok(timer, 'timer ' + index + ' should exist');
     timer.ran = true;
     timer.fn();
   }
@@ -283,13 +308,11 @@ test('openSession exceptions are contained and later commands still run', async 
 });
 
 test('apply works without document or fetch and dispose is safe', async () => {
-  const { sandbox, timers } = createSandbox({ document: undefined });
+  const { sandbox } = createSandbox({ document: undefined });
   const { ctx, dispose, hasDisposer } = createContext();
   assert.doesNotThrow(() => sandbox.definition.factory(() => ({})).apply(ctx));
   assert.equal(hasDisposer(), true);
   await flush();
-  assert.equal(timers.length, 1);
   assert.doesNotThrow(dispose);
-  assert.equal(timers[0].cleared, true);
   assert.doesNotThrow(dispose);
 });

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.1 — 点击「查看」提速
+
+- VBS 协议 helper 改为直接使用 MSXML `ServerXMLHTTP` POST 到宿主，并用 `Shell.Application.ShellExecute` 先唤起 `dsh://open`；不再启动 PowerShell，POST 延迟从约 425ms 降到约 50ms。
+- Client 改为长轮询 `/dsh-notify/pending?wait=15000`（宿主激活路由会立即唤醒等待中的请求），消除原先最多 800ms 的轮询等待。
+- 通知头与插件图标改用 DSH 官方图标 `assets/dsh.png`（来自安装目录 `resources/icon.png`）。
+
 ## 0.3.0 — 交互增强
 
 ### 新增

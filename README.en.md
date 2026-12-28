@@ -28,7 +28,7 @@ By default only **root agents** notify (subagents stay silent to avoid fan-out s
 ## Buttons, clicks and UI linkage (Windows)
 
 - **Clicking the notification body** opens or focuses DSH through its built-in `dsh://open` protocol.
-- **View** triggers the `dsh-notify://view?...` protocol → `wscript.exe` silently runs `scripts/dsh-notify-action.vbs` (no PowerShell window) → the bundled `scripts/dsh-notify-action.ps1` helper → host `/dsh-notify/activate` → the open DSH page polls `/dsh-notify/pending` and calls `uiWorkspace.openSession(sessionId)` to jump to the session.
+- **View** triggers the `dsh-notify://view?...` protocol → `wscript.exe` silently runs `scripts/dsh-notify-action.vbs` (no PowerShell startup, no console window) → the VBS focuses `dsh://open` and POSTs to host `/dsh-notify/activate` via MSXML → the open DSH page long-polls `/dsh-notify/pending?wait=15000` and calls `uiWorkspace.openSession(sessionId)` immediately.
 - **Dismiss** uses the Windows system dismiss action; it only closes the notification and does not change session state.
 - **Question/approval linkage**: the plugin listens to `agent/paused` / `agent/resumed`; when you answer or approve in DSH, the matching notification is removed from the notification center by tag/group. The notification never answers or approves on your behalf.
 - On first use the plugin registers for the current user:
@@ -54,7 +54,7 @@ Alternatively, in DSH Desktop open **Plugins** → **Add plugin** → choose `E:
 
 ```powershell
 npm pack
-dsh plugin --profile desktop add file:E:/code/dsh-notify/dsh-notify-0.3.0.tgz
+dsh plugin --profile desktop add file:E:/code/dsh-notify/dsh-notify-0.3.1.tgz
 ```
 
 If the plugin row is not enabled, enable `dsh-notify` on the **Plugins** page. **Restart DSH Desktop once after updating plugin files or installing the Client half for the first time** (HMR in some Desktop builds cannot compare module files), then refresh open pages.
@@ -140,7 +140,7 @@ The plugin registers the model tool `notify_user` (rename or disable it in confi
 - **Blocking question/approval**: listens to `user-questions/request` and `approval/request` waterfalls with `{ prepend: true, global: true }` so it runs before the Web UI answer forwarder; it calls `next()` immediately and prepares/sends the notification asynchronously.
 - **Root-agent filtering**: reads `agent.session.header`; `origin === "subagent"` or `delegationDepth > 0` marks a subagent.
 - **Delivery**: Windows uses PowerShell 5.1 + WinRT Toast; Linux/macOS prefer node-notifier and fall back to system commands.
-- **Session navigation**: the Host registers `/dsh-notify/activate` (anonymous + loopback + random token) and `/dsh-notify/pending` (authenticated); the Client plugin polls pending every 800ms and calls `uiWorkspace.openSession`.
+- **Session navigation**: the Host registers `/dsh-notify/activate` (anonymous + loopback + random token) and `/dsh-notify/pending` (authenticated, supports `?wait=15000` long polling); the Client plugin long-polls pending and calls `uiWorkspace.openSession` as soon as a command arrives.
 - **Auxiliary model**: `AuxiliaryModel.bindSlot` + `ctx.llm.prepareCall` stream the summary; if dynamic module import fails it silently falls back to truncation.
 
 ## Troubleshooting
