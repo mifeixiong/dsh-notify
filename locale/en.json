@@ -1,6 +1,6 @@
 {
   "meta": {
     "title": "System notifications",
-    "description": "Sends desktop notifications when a task finishes, errors, asks you a question, or waits for approval. Root agents only by default; run /dsh-notify-test to check the notification path."
+    "description": "Desktop notifications for completed tasks, errors, questions and approvals. Shows the session title, offers View/Dismiss buttons that focus DSH and open the session, supports agent-defined notifications via notify_user, and summarizes long text with an auxiliary model."
   }
 }

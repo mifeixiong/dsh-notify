@@ -1,20 +1,26 @@
 {
   "name": "dsh-notify",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "DSH system notification plugin: desktop notifications when an agent finishes a task, errors, asks a question, or waits for approval.",
   "type": "module",
   "main": "index.js",
   "exports": {
     ".": "./index.js",
+    "./client": "./client.js",
     "./package.json": "./package.json",
     "./locale/*.json": "./locale/*.json",
     "./icon": "./icon.svg"
   },
   "files": [
     "index.js",
+    "client.js",
     "cordis.patch.yml",
     "locale/*.json",
     "icon.svg",
+    "assets/dsh-notify.png",
+    "assets/dsh-notify.ico",
+    "scripts/dsh-notify-action.ps1",
+    "scripts/dsh-notify-action.vbs",
     "README.md",
     "README.en.md",
     "CHANGELOG.md",
@@ -24,6 +30,13 @@
   "dsh": {
     "bundle": {
       "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "immediately": true,
+      "inject": [
+        "@deepseek-ai/dsh-client-ui-workspace"
+      ]
     }
   },
   "engines": {
@@ -44,5 +57,10 @@
   "scripts": {
     "test": "node --test"
   },
-  "license": "MIT"
+  "license": "MIT",
+  "peerDependencies": {
+    "@deepseek-ai/dsh-auxiliary-model": "^0.4.0-rc.1",
+    "@deepseek-ai/dsh-llm": "^0.4.0-rc.1"
+  },
+  "peerDependenciesMeta": {}
 }

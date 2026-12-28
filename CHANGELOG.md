@@ -1,5 +1,25 @@
 # Changelog
 
+## 0.3.0 — 交互增强
+
+### 新增
+
+- 完成/出错/提问/审批通知显示**会话标题**（跟踪 `session/title`，回退 `sessionTitle` 服务），不再显示 session id。
+- Windows 通知按钮：默认「查看」「忽略」；点击正文通过 `dsh://open` 唤起/聚焦 DSH；「查看」通过 `dsh-notify://` 协议 + helper + 宿主路由 + Client 插件 `uiWorkspace.openSession` 定位到会话；「忽略」为系统 dismiss。
+- 通知头（AUMID DisplayName）与默认 `appName` 改为 `DeepSeek Harness`，并注册本插件图标 `assets/dsh-notify.ico`。
+- Agent 自定义通知工具 `notify_user`：可自定义标题、正文、urgency 与最多 5 个按钮（`view` / `dismiss` / `open_url`）。
+- 提问/审批与界面联动：正文包含会话标题、问题选项与工具名；监听 `agent/paused` / `agent/resumed`，在界面回答/审批后按 tag/group 移除对应通知。
+- 长文本摘要：通过 `AuxiliaryModel.bindSlot`（任务 `notify-summary`，配置行 `auxiliary-model-notify-summary`）+ `ctx.llm.prepareCall` 调用辅助模型；超时、不可用、空输出或异常时回退截断。
+- 新增 Client 半侧 `client.js`，轮询宿主 `/dsh-notify/pending` 并调用 `uiWorkspace.openSession`。
+- 新增 `scripts/dsh-notify-action.vbs` + `scripts/dsh-notify-action.ps1`（`wscript.exe` 静默启动 PowerShell 协议 helper，避免点击「查看」时闪出 pwsh 窗口）与 `assets/dsh-notify.ico`。
+- 新增 `test/client.test.mjs`，扩展 Host 单元测试。
+
+### 调整
+
+- 提问/审批监听器在调用 `next()` 之后异步准备通知，不阻塞提问/审批界面。
+- `questionTextRaw` 保留完整问题与选项；摘要阈值默认 180 字符，正文目标长度默认 100。
+- Windows Toast 发送脚本改为接收 Base64 XML，支持 `<actions>`、tag/group 与移除。
+
 ## 0.2.0 — 适配 DSH 0.4.0-rc.1
 
 ### 破坏性/兼容性变化

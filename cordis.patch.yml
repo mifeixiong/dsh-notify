@@ -1,5 +1,8 @@
-# dsh-notify bundle layer: inserts the host-only notification plugin row.
+# dsh-notify bundle layer: inserts the host-only notification plugin row and
+# the auxiliary-model preference row for long-text notification summaries.
 # Override config (appName, notifyOnComplete, …) in your profile's cordis.patch.yml.
 - insert:
     - id: dsh-notify
       name: dsh-notify
+    - id: auxiliary-model-notify-summary
+      name: '@deepseek-ai/dsh-auxiliary-model/slot'
