@@ -277,7 +277,7 @@ function getNotifier() {
     } catch (error) {
       notifier = null;
       console.warn(
-        "[dsh-notify] node-notifier 未安装（在仓库目录执行 npm install 可装），回退到直接调用系统命令: " +
+        "[dsh-notify] node-notifier 未安装（本地 link 安装时请在插件目录执行 npm install），回退到直接调用系统命令: " +
           (error?.message ?? error),
       );
     }

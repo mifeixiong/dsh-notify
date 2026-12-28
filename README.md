@@ -39,25 +39,40 @@ DSH（DeepSeek Harness）系统通知插件：当 agent **完成任务**、**出
 
 ## 安装（DSH 0.4+）
 
-插件以 **bundle** 形式安装：`package.json` 的 `dsh.bundle.patch` 指向 `cordis.patch.yml`，安装后会在 profile 中插入 `dsh-notify` 与 `auxiliary-model-notify-summary` 两行。
+要求：DSH Desktop 或 Web `0.4.0-rc.1` 及以上；Windows 10/11 才能使用通知按钮与会话跳转。通过 GitHub 安装时依赖会自动安装，无需手动 `npm install`。
+
+**方式一：在 DSH 插件页安装（推荐）**
+
+1. 打开 DSH → **插件（Plugins）** → **添加插件**。
+2. 输入仓库地址 `https://github.com/mifeixiong/dsh-notify`（或 `github:mifeixiong/dsh-notify`）。
+3. 安装后在插件页启用 `dsh-notify`。
+4. 重启 DSH Desktop 一次（加载 Client 半侧与协议注册），并刷新已打开的页面。
+
+**方式二：命令行安装**
 
 ```powershell
-# 1. 安装通知库依赖（可选；不装也能用内置系统命令回退）
-cd E:\code\dsh-notify
+dsh plugin --profile desktop add github:mifeixiong/dsh-notify
+```
+
+Web profile 把 `desktop` 换成 `web`。
+
+**更新**：重新执行安装命令，或在插件页更新；完成后重启 DSH Desktop。  
+**卸载**：在插件页移除 `dsh-notify`，或执行 `dsh plugin --profile desktop remove dsh-notify`。
+
+> 使用 tarball 时，把 `<tgz 文件>` 换成实际路径：`dsh plugin --profile desktop add file:<tgz 文件>`。
+
+### 本地开发 / 从源码安装
+
+仅在修改插件源码时需要：
+
+```powershell
+git clone https://github.com/mifeixiong/dsh-notify.git
+cd dsh-notify
 npm install
-
-# 2. 把本地目录加入 profile（会在 profile 的 node_modules 里建链接）
-dsh plugin --profile desktop add link:E:/code/dsh-notify
+dsh plugin --profile desktop add link:<仓库绝对路径>
 ```
 
-也可以：在 DSH Desktop 打开 **插件（Plugins）** 页面 → **添加插件** → 选择本地目录 `E:\code\dsh-notify`；或使用 tarball：
-
-```powershell
-npm pack
-dsh plugin --profile desktop add file:E:/code/dsh-notify/dsh-notify-0.3.1.tgz
-```
-
-安装后若插件行未启用，在 **插件** 页面启用 `dsh-notify`。**更新插件文件或首次安装 Client 半侧后，请重启一次 DSH Desktop**（部分 Desktop 构建的 HMR 无法比较模块文件），并刷新已打开的页面。
+`npm install` 只用于本地 `link:` 安装；GitHub 或 tarball 安装由 pnpm 自动处理依赖。
 
 ## 配置
 

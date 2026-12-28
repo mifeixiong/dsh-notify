@@ -39,25 +39,40 @@ By default only **root agents** notify (subagents stay silent to avoid fan-out s
 
 ## Install (DSH 0.4+)
 
-The plugin installs as a **bundle**: `dsh.bundle.patch` in `package.json` points to `cordis.patch.yml`, which inserts the `dsh-notify` and `auxiliary-model-notify-summary` rows into the profile.
+Requirements: DSH Desktop or Web `0.4.0-rc.1` or newer; Windows 10/11 for notification buttons and session navigation. Installing from GitHub installs dependencies automatically; no manual `npm install` is needed.
+
+**Option 1: install from the DSH Plugins page (recommended)**
+
+1. Open DSH → **Plugins** → **Add plugin**.
+2. Enter the repository URL `https://github.com/mifeixiong/dsh-notify` (or `github:mifeixiong/dsh-notify`).
+3. Enable `dsh-notify` on the Plugins page after installation.
+4. Restart DSH Desktop once (to load the Client half and protocol registration), then refresh open pages.
+
+**Option 2: install from the command line**
 
 ```powershell
-# 1. Install the notifier dependency (optional; the built-in system-command fallback works without it)
-cd E:\code\dsh-notify
+dsh plugin --profile desktop add github:mifeixiong/dsh-notify
+```
+
+For a Web profile, replace `desktop` with `web`.
+
+**Update**: rerun the install command or use the Plugins page; restart DSH Desktop afterwards.  
+**Uninstall**: remove `dsh-notify` on the Plugins page, or run `dsh plugin --profile desktop remove dsh-notify`.
+
+> For a tarball, replace `<path-to-tgz>`: `dsh plugin --profile desktop add file:<path-to-tgz>`.
+
+### Local development / install from source
+
+Only needed when modifying the plugin source:
+
+```powershell
+git clone https://github.com/mifeixiong/dsh-notify.git
+cd dsh-notify
 npm install
-
-# 2. Add the local directory to the profile
-dsh plugin --profile desktop add link:E:/code/dsh-notify
+dsh plugin --profile desktop add link:<absolute-path-to-checkout>
 ```
 
-Alternatively, in DSH Desktop open **Plugins** → **Add plugin** → choose `E:\code\dsh-notify`; or use a tarball:
-
-```powershell
-npm pack
-dsh plugin --profile desktop add file:E:/code/dsh-notify/dsh-notify-0.3.1.tgz
-```
-
-If the plugin row is not enabled, enable `dsh-notify` on the **Plugins** page. **Restart DSH Desktop once after updating plugin files or installing the Client half for the first time** (HMR in some Desktop builds cannot compare module files), then refresh open pages.
+`npm install` is only for local `link:` installs; GitHub and tarball installs install dependencies through pnpm.
 
 ## Configuration
 

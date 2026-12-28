@@ -42,6 +42,6 @@
 - Windows Toast 实机：`History.GetHistory('Dsh.Notify')` 能读回带 `<actions>` 的通知；正文 `launch="dsh://open"`，查看按钮为 `dsh-notify://view?...`，忽略为 `activationType="system" arguments="dismiss"`；自定义按钮与中文/转义正常。
 - tag/group 移除：发送 tag=`ptest`/group=`dsh-notify` 的通知后历史可见，调用 `History.Remove` 后消失。
 - 协议链路：`dsh-notify://` → helper → 本地 mock 服务器，收到 `POST /dsh-notify/activate {"token":"tok","sessionId":"proto-test","action":"view"}`；非 loopback origin 被拒绝（由 helper 测试覆盖）。
-- AUMID：`DisplayName` 已更新为 `DeepSeek Harness`，`IconUri` 指向 `E:\code\dsh-notify\assets\dsh.png`。
+- AUMID：`DisplayName` 已更新为 `DeepSeek Harness`，`IconUri` 指向插件内的 `assets/dsh.png`（本机实测路径为仓库目录下该文件）。
 - Cordis 顺序验证：用真实 `@deepseek-ai/cordis@4.3.0` 先注册「应答时不调用 next()」的转发器，再加载插件；提问/审批 waterfall 均返回转发器结果，同时插件仍发出通知。
 - 注意：Desktop 的 HMR 在模块比较上返回 `restart-required (module-comparison)`；最终版（含 Client 半侧、协议注册、按钮）需要重启 DSH Desktop 后加载。重启前的安装版本已验证挂载与基础 Toast 送达。
